@@ -1,0 +1,119 @@
+! R1 - office router (2911)
+! Replace every CHANGE_THIS with your own lab password before pasting.
+enable
+configure terminal
+hostname R1
+no ip domain-lookup
+enable secret CHANGE_THIS
+service password-encryption
+!
+! --- Internet side ---
+interface GigabitEthernet0/1
+ description Link to ISP
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ no shutdown
+ exit
+!
+! --- One subinterface per VLAN (router-on-a-stick) ---
+interface GigabitEthernet0/0
+ description Trunk to SW1
+ no shutdown
+ exit
+interface GigabitEthernet0/0.10
+ description STAFF gateway
+ encapsulation dot1Q 10
+ ip address 10.10.10.1 255.255.255.0
+ ip nat inside
+ exit
+interface GigabitEthernet0/0.20
+ description CLASSROOM gateway
+ encapsulation dot1Q 20
+ ip address 10.10.20.1 255.255.255.0
+ ip nat inside
+ exit
+interface GigabitEthernet0/0.30
+ description GUEST gateway
+ encapsulation dot1Q 30
+ ip address 10.10.30.1 255.255.255.0
+ ip nat inside
+ exit
+interface GigabitEthernet0/0.99
+ description MANAGEMENT gateway
+ encapsulation dot1Q 99
+ ip address 10.10.99.1 255.255.255.0
+ exit
+interface GigabitEthernet0/0.998
+ description Native VLAN, no address on purpose
+ encapsulation dot1Q 998 native
+ exit
+!
+! --- DHCP ---
+ip dhcp excluded-address 10.10.10.1 10.10.10.20
+ip dhcp excluded-address 10.10.20.1 10.10.20.20
+ip dhcp excluded-address 10.10.30.1 10.10.30.20
+ip dhcp pool STAFF
+ network 10.10.10.0 255.255.255.0
+ default-router 10.10.10.1
+ dns-server 198.51.100.10
+ exit
+ip dhcp pool CLASSROOM
+ network 10.10.20.0 255.255.255.0
+ default-router 10.10.20.1
+ dns-server 198.51.100.10
+ exit
+ip dhcp pool GUEST
+ network 10.10.30.0 255.255.255.0
+ default-router 10.10.30.1
+ dns-server 198.51.100.10
+ exit
+!
+! --- Internet access: default route and NAT overload (PAT) ---
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+access-list 1 permit 10.10.10.0 0.0.0.255
+access-list 1 permit 10.10.20.0 0.0.0.255
+access-list 1 permit 10.10.30.0 0.0.0.255
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+!
+! --- Classroom: may answer staff, may not start connections to them ---
+ip access-list extended CLASSROOM-IN
+ permit udp any eq 68 any eq 67
+ permit icmp 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255 echo-reply
+ permit tcp 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255 established
+ deny ip 10.10.20.0 0.0.0.255 10.10.10.0 0.0.0.255
+ deny ip 10.10.20.0 0.0.0.255 10.10.99.0 0.0.0.255
+ permit ip 10.10.20.0 0.0.0.255 any
+ exit
+!
+! --- Guests: DHCP and internet only ---
+ip access-list extended GUEST-IN
+ permit udp any eq 68 any eq 67
+ deny ip 10.10.30.0 0.0.0.255 10.10.0.0 0.0.255.255
+ permit ip 10.10.30.0 0.0.0.255 any
+ exit
+!
+interface GigabitEthernet0/0.20
+ ip access-group CLASSROOM-IN in
+ exit
+interface GigabitEthernet0/0.30
+ ip access-group GUEST-IN in
+ exit
+!
+! --- SSH only, from staff and management only ---
+ip domain-name lab.test
+username admin secret CHANGE_THIS
+crypto key generate rsa general-keys modulus 2048
+ip ssh version 2
+access-list 10 permit 10.10.10.0 0.0.0.255
+access-list 10 permit 10.10.99.0 0.0.0.255
+line console 0
+ login local
+ logging synchronous
+ exit
+line vty 0 4
+ access-class 10 in
+ transport input ssh
+ login local
+ exit
+end
+write memory

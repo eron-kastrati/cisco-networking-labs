@@ -1,0 +1,18 @@
+! ISP - simulated internet provider (2911)
+! It has no route to 10.10.0.0 on purpose: replies only work if NAT works.
+enable
+configure terminal
+hostname ISP
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description Link to R1
+ ip address 203.0.113.1 255.255.255.252
+ no shutdown
+ exit
+interface GigabitEthernet0/1
+ description Link to WEB server
+ ip address 198.51.100.1 255.255.255.0
+ no shutdown
+ exit
+end
+write memory
