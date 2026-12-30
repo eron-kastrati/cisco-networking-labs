@@ -1,0 +1,221 @@
+version 15.4
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
+security passwords min-length 8
+!
+hostname HQ-RTR1
+!
+!
+!
+enable secret 5 $1$mERr$9l20v07EGOHbefm/aJGpA/
+!
+!
+!
+!
+!
+aaa new-model
+!
+aaa authentication login CONSOLE local 
+aaa authentication login default group radius local 
+!
+!
+!
+!
+!
+!
+!
+no ip cef
+ipv6 unicast-routing
+!
+no ipv6 cef
+!
+!
+!
+username netadmin privilege 15 secret 5 $1$mERr$jIFcXa96vKOVLlXhhRbQ/0
+!
+!
+lldp run
+!
+crypto isakmp policy 10
+ encr aes 256
+ authentication pre-share
+ group 5
+!
+crypto isakmp key Lab-Vpn-Key-2026 address 198.51.100.2
+crypto isakmp key Lab-Vpn-Key-2026 address 198.51.100.6
+!
+!
+!
+crypto ipsec transform-set AES256-SHA esp-aes 256 esp-sha-hmac
+!
+crypto map VPN 10 ipsec-isakmp 
+ set peer 198.51.100.2
+ set transform-set AES256-SHA 
+ match address GRE-TO-BR1
+!
+crypto map VPN 20 ipsec-isakmp 
+ set peer 198.51.100.6
+ set transform-set AES256-SHA 
+ match address GRE-TO-BR2
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+ip ssh time-out 60
+no ip domain-lookup
+ip domain-name hrcompany.lab
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router ID
+ ip address 10.255.0.1 255.255.255.255
+!
+interface Tunnel1
+ ip address 10.0.2.1 255.255.255.252
+ mtu 1476
+ tunnel source GigabitEthernet0/0/2
+ tunnel destination 198.51.100.2
+!
+!
+interface Tunnel2
+ ip address 10.0.2.5 255.255.255.252
+ mtu 1476
+ tunnel source GigabitEthernet0/0/2
+ tunnel destination 198.51.100.6
+!
+!
+interface GigabitEthernet0/0/0
+ description HQ-CORE1 G1/0/1
+ ip address 10.0.0.1 255.255.255.252
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 Hr-Ospf-26
+ ip ospf network point-to-point
+ ip ospf priority 1
+ ip nat inside
+ duplex auto
+ speed auto
+ ipv6 address 2001:DB8:0:1::1/64
+!
+interface GigabitEthernet0/0/1
+ description HQ-CORE2 G1/0/1
+ ip address 10.0.0.5 255.255.255.252
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 Hr-Ospf-26
+ ip ospf network point-to-point
+ ip ospf priority 1
+ ip nat inside
+ duplex auto
+ speed auto
+ ipv6 address 2001:DB8:0:2::1/64
+!
+interface GigabitEthernet0/0/2
+ description Internet - ISP
+ ip address 203.0.113.2 255.255.255.248
+ ip nat outside
+ ip access-group OUTSIDE_IN in
+ duplex auto
+ speed auto
+ no cdp enable
+ crypto map VPN
+!
+router ospf 1
+ router-id 10.255.0.1
+ log-adjacency-changes
+ passive-interface Loopback0
+ auto-cost reference-bandwidth 10000
+ network 10.0.0.0 0.0.0.255 area 0
+ network 10.0.2.0 0.0.0.255 area 0
+ network 10.255.0.1 0.0.0.0 area 0
+ default-information originate
+!
+ip nat inside source list NAT_INTERNET interface GigabitEthernet0/0/2 overload
+ip nat inside source static 10.10.120.10 203.0.113.3 
+ip classless
+ip route 0.0.0.0 0.0.0.0 203.0.113.1 
+ip route 10.0.0.0 255.0.0.0 Null0 
+!
+ip flow-export version 9
+!
+ipv6 route 2001:DB8:A10::/48 2001:DB8:0:1::2
+ipv6 route 2001:DB8:A10::/48 2001:DB8:0:2::2 10
+!
+ip access-list extended GRE-TO-BR1
+ permit gre host 203.0.113.2 host 198.51.100.2
+ip access-list extended GRE-TO-BR2
+ permit gre host 203.0.113.2 host 198.51.100.6
+ip access-list extended OUTSIDE_IN
+ remark --- branch VPN peers
+ permit esp host 198.51.100.2 host 203.0.113.2
+ permit esp host 198.51.100.6 host 203.0.113.2
+ permit udp host 198.51.100.2 host 203.0.113.2 eq isakmp
+ permit udp host 198.51.100.6 host 203.0.113.2 eq isakmp
+ permit gre host 198.51.100.2 host 203.0.113.2
+ permit gre host 198.51.100.6 host 203.0.113.2
+ remark --- public careers portal
+ permit tcp any host 203.0.113.3 eq www
+ permit tcp any host 203.0.113.3 eq 443
+ remark --- return traffic for inside users
+ permit tcp any host 203.0.113.2 established
+ permit udp any eq domain host 203.0.113.2
+ permit icmp any host 203.0.113.2 echo-reply
+ permit icmp any host 203.0.113.2 unreachable
+ deny ip any any
+ip access-list standard VTY_IN
+ remark SSH only from the HQ IT subnet
+ permit 10.10.30.0 0.0.0.63
+ deny any
+ip access-list extended NAT_INTERNET
+ remark Translate Internet traffic only, never traffic between sites
+ deny ip any 10.0.0.0 0.255.255.255
+ permit ip 10.10.0.0 0.0.255.255 any
+ permit ip 10.20.0.0 0.0.255.255 any
+ permit ip 10.30.0.0 0.0.255.255 any
+ipv6 access-list VTY6_IN
+ permit ipv6 2001:DB8:A10:30::/64 any
+ deny ipv6 any any
+!
+banner motd ^CHR Company - authorised access only. Activity is logged.^C
+!
+radius server HQ-NMS
+ address ipv4 10.10.100.12 auth-port 1645
+ key Lab-Radius-2026
+radius server 10.10.100.12
+ address ipv4 10.10.100.12 auth-port 1645
+ key Lab-Radius-2026
+!
+!
+snmp-server community hrcompany-ro RO
+!
+logging trap debugging
+logging 10.10.100.12
+line con 0
+ logging synchronous
+!
+line aux 0
+!
+line vty 0 4
+ access-class VTY_IN in
+ ipv6 access-class VTY6_IN in
+ login authentication default
+ transport input ssh
+line vty 5 15
+ access-class VTY_IN in
+ ipv6 access-class VTY6_IN in
+ login authentication default
+ transport input ssh
+!
+!
+ntp server 10.10.100.12
+!
+end

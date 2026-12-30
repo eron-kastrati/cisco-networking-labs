@@ -1,0 +1,80 @@
+version 17.6.3
+no service timestamps log datetime msec
+service timestamps debug datetime msec
+no service password-encryption
+!
+hostname ISP
+!
+!
+!
+!
+!
+!
+!
+!
+no ip cef
+no ipv6 cef
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0/0
+ description HR Company HQ
+ ip address 203.0.113.1 255.255.255.248
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/0/1
+ description HR Company BR1
+ ip address 198.51.100.1 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/0/2
+ description HR Company BR2
+ ip address 198.51.100.5 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/0/3
+ description Public Internet LAN
+ ip address 192.0.2.1 255.255.255.0
+ duplex auto
+ speed auto
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+!
+!
+!
+!
+!
+line con 0
+!
+line vty 0 4
+ login
+!
+!
+!
+end

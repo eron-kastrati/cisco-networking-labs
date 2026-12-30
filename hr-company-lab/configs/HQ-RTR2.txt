@@ -1,0 +1,180 @@
+version 15.4
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
+security passwords min-length 8
+!
+hostname HQ-RTR2
+!
+!
+!
+enable secret 5 $1$mERr$9l20v07EGOHbefm/aJGpA/
+!
+!
+!
+!
+!
+aaa new-model
+!
+aaa authentication login CONSOLE local 
+aaa authentication login default group radius local 
+!
+!
+!
+!
+!
+!
+!
+no ip cef
+ipv6 unicast-routing
+!
+no ipv6 cef
+!
+!
+!
+username netadmin privilege 15 secret 5 $1$mERr$jIFcXa96vKOVLlXhhRbQ/0
+!
+!
+lldp run
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+ip ssh time-out 60
+no ip domain-lookup
+ip domain-name hrcompany.lab
+!
+!
+spanning-tree mode pvst
+!
+class-map match-any VOICE
+ match ip dscp ef
+class-map match-any CALL-SIGNALLING
+ match ip dscp cs3
+class-map match-any BUSINESS-APPS
+ match access-group name HR-APP-TRAFFIC
+!
+policy-map WAN-EDGE
+ class VOICE
+  priority percent 20
+ class CALL-SIGNALLING
+  bandwidth percent 5
+ class BUSINESS-APPS
+  bandwidth percent 30
+  set ip dscp af21
+ class class-default
+  fair-queue
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router ID
+ ip address 10.255.0.2 255.255.255.255
+!
+interface GigabitEthernet0/0/0
+ description HQ-CORE1 G1/0/2
+ ip address 10.0.0.9 255.255.255.252
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 Hr-Ospf-26
+ ip ospf network point-to-point
+ ip ospf priority 1
+ duplex auto
+ speed auto
+ ipv6 address 2001:DB8:0:3::1/64
+!
+interface GigabitEthernet0/0/1
+ description HQ-CORE2 G1/0/2
+ ip address 10.0.0.13 255.255.255.252
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 Hr-Ospf-26
+ ip ospf network point-to-point
+ ip ospf priority 1
+ duplex auto
+ speed auto
+ ipv6 address 2001:DB8:0:4::1/64
+!
+interface GigabitEthernet0/0/2
+ description Metro Ethernet WAN - primary path to branches
+ ip address 10.0.1.1 255.255.255.248
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 Hr-Ospf-26
+ ip ospf priority 100
+ service-policy output WAN-EDGE
+ duplex auto
+ speed auto
+ ipv6 address 2001:DB8:0:10::1/64
+!
+router ospf 1
+ router-id 10.255.0.2
+ log-adjacency-changes
+ passive-interface default
+ no passive-interface GigabitEthernet0/0/0
+ no passive-interface GigabitEthernet0/0/1
+ no passive-interface GigabitEthernet0/0/2
+ auto-cost reference-bandwidth 10000
+ network 10.0.0.0 0.0.0.255 area 0
+ network 10.0.1.0 0.0.0.7 area 0
+ network 10.255.0.2 0.0.0.0 area 0
+!
+ip classless
+!
+ip flow-export version 9
+!
+ipv6 route 2001:DB8:A10::/48 2001:DB8:0:3::2
+ipv6 route 2001:DB8:A10::/48 2001:DB8:0:4::2 10
+ipv6 route 2001:DB8:A20::/48 2001:DB8:0:10::2
+ipv6 route 2001:DB8:A30::/48 2001:DB8:0:10::3
+!
+ip access-list extended HR-APP-TRAFFIC
+ permit tcp any host 10.10.110.10
+ permit tcp host 10.10.110.10 any
+ip access-list standard VTY_IN
+ remark SSH only from the HQ IT subnet
+ permit 10.10.30.0 0.0.0.63
+ deny any
+ipv6 access-list VTY6_IN
+ permit ipv6 2001:DB8:A10:30::/64 any
+ deny ipv6 any any
+!
+banner motd ^CHR Company - authorised access only. Activity is logged.^C
+!
+radius server HQ-NMS
+ address ipv4 10.10.100.12 auth-port 1645
+ key Lab-Radius-2026
+radius server 10.10.100.12
+ address ipv4 10.10.100.12 auth-port 1645
+ key Lab-Radius-2026
+!
+!
+snmp-server community hrcompany-ro RO
+!
+logging trap debugging
+logging 10.10.100.12
+line con 0
+ logging synchronous
+!
+line aux 0
+!
+line vty 0 4
+ access-class VTY_IN in
+ ipv6 access-class VTY6_IN in
+ login authentication default
+ transport input ssh
+line vty 5 15
+ access-class VTY_IN in
+ ipv6 access-class VTY6_IN in
+ login authentication default
+ transport input ssh
+!
+!
+ntp server 10.10.100.12
+!
+end

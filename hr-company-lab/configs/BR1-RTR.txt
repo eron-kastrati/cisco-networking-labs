@@ -1,0 +1,281 @@
+version 15.4
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
+security passwords min-length 8
+!
+hostname BR1-RTR
+!
+!
+!
+enable secret 5 $1$mERr$9l20v07EGOHbefm/aJGpA/
+!
+!
+ip dhcp excluded-address 10.20.10.1 10.20.10.20
+ip dhcp excluded-address 10.20.20.1 10.20.20.5
+ip dhcp excluded-address 10.20.50.1 10.20.50.10
+ip dhcp excluded-address 10.20.70.1 10.20.70.5
+!
+ip dhcp pool RECRUITERS
+ network 10.20.10.0 255.255.255.128
+ default-router 10.20.10.1
+ dns-server 10.10.100.10
+ domain-name hrcompany.lab
+ip dhcp pool INTERVIEW
+ network 10.20.20.0 255.255.255.224
+ default-router 10.20.20.1
+ dns-server 10.10.100.10
+ domain-name hrcompany.lab
+ip dhcp pool STAFF-WIFI
+ network 10.20.50.0 255.255.255.128
+ default-router 10.20.50.1
+ dns-server 10.10.100.10
+ domain-name hrcompany.lab
+ip dhcp pool VOICE
+ network 10.20.70.0 255.255.255.224
+ default-router 10.20.70.1
+ option 150 ip 10.10.70.10
+ dns-server 10.10.100.10
+ domain-name hrcompany.lab
+!
+!
+aaa new-model
+!
+aaa authentication login CONSOLE local 
+aaa authentication login default group radius local 
+!
+!
+!
+!
+!
+!
+!
+no ip cef
+ipv6 unicast-routing
+!
+no ipv6 cef
+!
+!
+!
+username netadmin privilege 15 secret 5 $1$mERr$jIFcXa96vKOVLlXhhRbQ/0
+!
+!
+lldp run
+!
+crypto isakmp policy 10
+ encr aes 256
+ authentication pre-share
+ group 5
+!
+crypto isakmp key Lab-Vpn-Key-2026 address 203.0.113.2
+!
+!
+!
+crypto ipsec transform-set AES256-SHA esp-aes 256 esp-sha-hmac
+!
+crypto map VPN 10 ipsec-isakmp 
+ set peer 203.0.113.2
+ set transform-set AES256-SHA 
+ match address GRE-TO-HQ
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+ip ssh time-out 60
+no ip domain-lookup
+ip domain-name hrcompany.lab
+!
+!
+spanning-tree mode pvst
+!
+class-map match-any VOICE
+ match ip dscp ef
+class-map match-any CALL-SIGNALLING
+ match ip dscp cs3
+class-map match-any BUSINESS-APPS
+ match access-group name HR-APP-TRAFFIC
+!
+policy-map WAN-EDGE
+ class VOICE
+  priority percent 20
+ class CALL-SIGNALLING
+  bandwidth percent 5
+ class BUSINESS-APPS
+  bandwidth percent 30
+  set ip dscp af21
+ class class-default
+  fair-queue
+!
+!
+!
+!
+!
+interface Loopback0
+ description Router ID
+ ip address 10.255.0.5 255.255.255.255
+!
+interface Tunnel1
+ ip address 10.0.2.2 255.255.255.252
+ mtu 1476
+ tunnel source GigabitEthernet0/0/2
+ tunnel destination 203.0.113.2
+!
+!
+interface GigabitEthernet0/0/0
+ description BR1-SW1 G0/1 - 802.1Q trunk
+ no ip address
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/0/0.10
+ description Recruiters
+ encapsulation dot1Q 10
+ ip address 10.20.10.1 255.255.255.128
+ ip nat inside
+ ipv6 address 2001:DB8:A20:10::1/64
+!
+interface GigabitEthernet0/0/0.20
+ description Interview rooms
+ encapsulation dot1Q 20
+ ip address 10.20.20.1 255.255.255.224
+ ip nat inside
+ ip access-group INTERVIEW_IN in
+!
+interface GigabitEthernet0/0/0.50
+ description Staff Wi-Fi
+ encapsulation dot1Q 50
+ ip address 10.20.50.1 255.255.255.128
+ ip nat inside
+!
+interface GigabitEthernet0/0/0.70
+ description Voice
+ encapsulation dot1Q 70
+ ip address 10.20.70.1 255.255.255.224
+ ip nat inside
+!
+interface GigabitEthernet0/0/0.99
+ description Management
+ encapsulation dot1Q 99
+ ip address 10.20.99.1 255.255.255.240
+ ip nat inside
+!
+interface GigabitEthernet0/0/0.999
+ description Native VLAN - unused
+ encapsulation dot1Q 999 native
+ no ip address
+!
+interface GigabitEthernet0/0/1
+ description Metro Ethernet WAN - primary path to HQ
+ ip address 10.0.1.2 255.255.255.248
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 Hr-Ospf-26
+ service-policy output WAN-EDGE
+ duplex auto
+ speed auto
+ ipv6 address 2001:DB8:0:10::2/64
+!
+interface GigabitEthernet0/0/2
+ description Internet - ISP
+ ip address 198.51.100.2 255.255.255.252
+ ip nat outside
+ ip access-group OUTSIDE_IN in
+ duplex auto
+ speed auto
+ no cdp enable
+ crypto map VPN
+!
+router ospf 1
+ router-id 10.255.0.5
+ log-adjacency-changes
+ passive-interface Loopback0
+ passive-interface GigabitEthernet0/0/0.10
+ passive-interface GigabitEthernet0/0/0.20
+ passive-interface GigabitEthernet0/0/0.50
+ passive-interface GigabitEthernet0/0/0.70
+ passive-interface GigabitEthernet0/0/0.99
+ auto-cost reference-bandwidth 10000
+ network 10.0.1.0 0.0.0.7 area 0
+ network 10.0.2.0 0.0.0.3 area 0
+ network 10.20.0.0 0.0.255.255 area 0
+ network 10.255.0.5 0.0.0.0 area 0
+!
+ip nat inside source list NAT_INTERNET interface GigabitEthernet0/0/2 overload
+ip classless
+ip route 0.0.0.0 0.0.0.0 198.51.100.1 
+ip route 10.0.0.0 255.0.0.0 Null0 
+!
+ip flow-export version 9
+!
+ipv6 route 2001:DB8:A10::/48 2001:DB8:0:10::1
+ipv6 route 2001:DB8:A30::/48 2001:DB8:0:10::3
+!
+ip access-list extended GRE-TO-HQ
+ permit gre host 198.51.100.2 host 203.0.113.2
+ip access-list extended INTERVIEW_IN
+ remark Candidate PCs: DHCP, DNS and the careers portal, nothing else
+ permit udp any eq bootpc any eq bootps
+ permit udp 10.20.20.0 0.0.0.31 host 10.10.100.10 eq domain
+ permit tcp 10.20.20.0 0.0.0.31 host 10.10.120.10 eq www
+ permit tcp 10.20.20.0 0.0.0.31 host 10.10.120.10 eq 443
+ deny ip any any
+ip access-list extended OUTSIDE_IN
+ permit esp host 203.0.113.2 host 198.51.100.2
+ permit udp host 203.0.113.2 host 198.51.100.2 eq isakmp
+ permit gre host 203.0.113.2 host 198.51.100.2
+ permit tcp any host 198.51.100.2 established
+ permit udp any eq domain host 198.51.100.2
+ permit icmp any host 198.51.100.2 echo-reply
+ permit icmp any host 198.51.100.2 unreachable
+ deny ip any any
+ip access-list extended HR-APP-TRAFFIC
+ permit tcp any host 10.10.110.10
+ permit tcp host 10.10.110.10 any
+ip access-list standard VTY_IN
+ remark SSH only from the HQ IT subnet
+ permit 10.10.30.0 0.0.0.63
+ deny any
+ip access-list extended NAT_INTERNET
+ remark Translate Internet traffic only, never traffic between sites
+ deny ip any 10.0.0.0 0.255.255.255
+ permit ip 10.20.0.0 0.0.255.255 any
+ipv6 access-list VTY6_IN
+ permit ipv6 2001:DB8:A10:30::/64 any
+ deny ipv6 any any
+!
+banner motd ^CHR Company - authorised access only. Activity is logged.^C
+!
+radius server HQ-NMS
+ address ipv4 10.10.100.12 auth-port 1645
+ key Lab-Radius-2026
+radius server 10.10.100.12
+ address ipv4 10.10.100.12 auth-port 1645
+ key Lab-Radius-2026
+!
+!
+snmp-server community hrcompany-ro RO
+!
+logging trap debugging
+logging 10.10.100.12
+line con 0
+ logging synchronous
+!
+line aux 0
+!
+line vty 0 4
+ access-class VTY_IN in
+ ipv6 access-class VTY6_IN in
+ login authentication default
+ transport input ssh
+line vty 5 15
+ access-class VTY_IN in
+ ipv6 access-class VTY6_IN in
+ login authentication default
+ transport input ssh
+!
+!
+ntp server 10.10.100.12
+!
+end

@@ -1,0 +1,341 @@
+version 16.3.2
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
+!
+hostname BR2-MLS
+!
+!
+no profinet
+enable secret 5 $1$mERr$9l20v07EGOHbefm/aJGpA/
+!
+!
+!
+!
+!
+aaa new-model
+!
+aaa authentication login CONSOLE local 
+aaa authentication login default group radius local 
+!
+!
+!
+!
+!
+!
+!
+no ip cef
+ip routing
+!
+ipv6 unicast-routing
+!
+no ipv6 cef
+!
+!
+!
+username netadmin privilege 15 secret 5 $1$mERr$jIFcXa96vKOVLlXhhRbQ/0
+!
+!
+lldp run
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+ip ssh time-out 60
+no ip domain-lookup
+ip domain-name hrcompany.lab
+!
+!
+vtp mode transparent
+!
+spanning-tree mode rapid-pvst
+spanning-tree vlan 10,20,70,99 priority 4096
+!
+!
+!
+!
+!
+!
+vlan 10
+ name TRAINERS
+!
+vlan 20
+ name CLASSROOM
+!
+vlan 70
+ name VOICE
+!
+vlan 99
+ name MGMT
+!
+vlan 998
+ name PARKED
+!
+vlan 999
+ name NATIVE
+!
+interface Loopback0
+ description Router ID
+ ip address 10.255.0.7 255.255.255.255
+!
+interface GigabitEthernet1/0/1
+ description BR2-RTR G0/0/0
+ no switchport
+ ip address 10.0.0.22 255.255.255.252
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 Hr-Ospf-26
+ ip ospf network point-to-point
+ ip ospf priority 1
+ duplex auto
+ speed auto
+ ipv6 address 2001:DB8:0:6::2/64
+!
+interface GigabitEthernet1/0/2
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/3
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/4
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/5
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/6
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/7
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/8
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/9
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/10
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/11
+ description BR2-SW1
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,70,99
+ switchport mode trunk
+ switchport nonegotiate
+!
+interface GigabitEthernet1/0/12
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/13
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/14
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/15
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/16
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/17
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/18
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/19
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/20
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/21
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/22
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/23
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/0/24
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet1/1/1
+!
+interface GigabitEthernet1/1/2
+!
+interface GigabitEthernet1/1/3
+!
+interface GigabitEthernet1/1/4
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+interface Vlan10
+ description Trainers
+ mac-address 0007.ec5a.3101
+ ip address 10.30.10.1 255.255.255.192
+ ip helper-address 10.10.100.10
+ ipv6 address 2001:DB8:A30:10::1/64
+!
+interface Vlan20
+ description Classroom
+ mac-address 0007.ec5a.3102
+ ip address 10.30.20.1 255.255.255.0
+ ip helper-address 10.10.100.10
+ ip access-group CLASSROOM_IN in
+!
+interface Vlan70
+ description Voice
+ mac-address 0007.ec5a.3103
+ ip address 10.30.70.1 255.255.255.224
+ ip helper-address 10.10.100.10
+!
+interface Vlan99
+ description Management
+ mac-address 0007.ec5a.3104
+ ip address 10.30.99.1 255.255.255.240
+!
+router ospf 1
+ router-id 10.255.0.7
+ log-adjacency-changes
+ passive-interface default
+ no passive-interface GigabitEthernet1/0/1
+ auto-cost reference-bandwidth 10000
+ network 10.0.0.20 0.0.0.3 area 0
+ network 10.30.0.0 0.0.255.255 area 0
+ network 10.255.0.7 0.0.0.0 area 0
+!
+ip classless
+ip route 0.0.0.0 0.0.0.0 10.0.0.21 
+!
+ip flow-export version 9
+!
+ipv6 route ::/0 2001:DB8:0:6::1
+!
+ip access-list extended CLASSROOM_IN
+ remark Trainees: DHCP, DNS, careers portal and Internet, no internal networks
+ permit udp any eq bootpc any eq bootps
+ permit udp 10.30.20.0 0.0.0.255 host 10.10.100.10 eq domain
+ permit tcp 10.30.20.0 0.0.0.255 host 10.10.120.10 eq www
+ deny ip any 10.0.0.0 0.255.255.255
+ permit ip 10.30.20.0 0.0.0.255 any
+ip access-list standard VTY_IN
+ remark SSH only from the HQ IT subnet
+ permit 10.10.30.0 0.0.0.63
+ deny any
+ipv6 access-list VTY6_IN
+ permit ipv6 2001:DB8:A10:30::/64 any
+ deny ipv6 any any
+!
+banner motd ^CHR Company - authorised access only. Activity is logged.^C
+!
+radius server HQ-NMS
+ address ipv4 10.10.100.12 auth-port 1645
+ key Lab-Radius-2026
+radius server 10.10.100.12
+ address ipv4 10.10.100.12 auth-port 1645
+ key Lab-Radius-2026
+!
+!
+snmp-server community hrcompany-ro RO
+!
+logging trap debugging
+logging 10.10.100.12
+line con 0
+ logging synchronous
+!
+line aux 0
+!
+line vty 0 4
+ access-class VTY_IN in
+ ipv6 access-class VTY6_IN in
+ login authentication default
+ transport input ssh
+line vty 5 15
+ access-class VTY_IN in
+ ipv6 access-class VTY6_IN in
+ login authentication default
+ transport input ssh
+!
+!
+!
+ntp server 10.10.100.12
+!
+end

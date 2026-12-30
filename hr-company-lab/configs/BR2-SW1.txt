@@ -1,0 +1,282 @@
+version 12.2
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
+!
+hostname BR2-SW1
+!
+enable secret 5 $1$mERr$9l20v07EGOHbefm/aJGpA/
+!
+!
+!
+mls qos
+!
+ip ssh version 2
+ip ssh time-out 60
+no ip domain-lookup
+ip domain-name hrcompany.lab
+!
+username netadmin secret 5 $1$mERr$jIFcXa96vKOVLlXhhRbQ/0
+!
+vtp mode transparent
+!
+ip arp inspection vlan 10,20
+!
+ip dhcp snooping vlan 10,20,70
+no ip dhcp snooping information option
+ip dhcp snooping
+!
+lldp run
+!
+spanning-tree mode rapid-pvst
+spanning-tree portfast default
+spanning-tree portfast bpduguard default
+spanning-tree extend system-id
+!
+vlan 10
+ name TRAINERS
+!
+vlan 20
+ name CLASSROOM
+!
+vlan 70
+ name VOICE
+!
+vlan 99
+ name MGMT
+!
+vlan 998
+ name PARKED
+!
+vlan 999
+ name NATIVE
+!
+interface FastEthernet0/1
+ description Trainer phone + TRN-PC1
+ switchport access vlan 10
+ ip dhcp snooping limit rate 15
+ switchport mode access
+ switchport voice vlan 70
+ switchport port-security
+ switchport port-security maximum 3
+ switchport port-security mac-address sticky 
+ switchport port-security violation restrict 
+ switchport port-security mac-address sticky 0001.42D3.04A0
+ switchport port-security mac-address sticky 0030.F2A0.ECCB
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ mls qos trust cos
+!
+interface FastEthernet0/2
+ description CLASS-PC1
+ switchport access vlan 20
+ ip dhcp snooping limit rate 15
+ switchport mode access
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky 
+ switchport port-security violation restrict 
+ switchport port-security mac-address sticky 00D0.970B.35DD
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/3
+ description CLASS-PC2
+ switchport access vlan 20
+ ip dhcp snooping limit rate 15
+ switchport mode access
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky 
+ switchport port-security violation restrict 
+ switchport port-security mac-address sticky 00E0.A378.7B61
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/4
+ description CLASS-PC3
+ switchport access vlan 20
+ ip dhcp snooping limit rate 15
+ switchport mode access
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky 
+ switchport port-security violation restrict 
+ switchport port-security mac-address sticky 00D0.FFA1.7917
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/5
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/6
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/7
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/8
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/9
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/10
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/11
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/12
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/13
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/14
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/15
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/16
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/17
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/18
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/19
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/20
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/21
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/22
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/23
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface FastEthernet0/24
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface GigabitEthernet0/1
+ description BR2-MLS G1/0/11
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,70,99
+ ip arp inspection trust
+ ip dhcp snooping trust
+ switchport mode trunk
+ switchport nonegotiate
+!
+interface GigabitEthernet0/2
+ description Unused
+ switchport access vlan 998
+ switchport mode access
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+interface Vlan99
+ description Switch management
+ ip address 10.30.99.11 255.255.255.240
+!
+ip default-gateway 10.30.99.1
+!
+banner motd ^CHR Company - authorised access only. Activity is logged.^C
+logging trap debugging
+logging 10.10.100.12
+!
+!
+snmp-server community hrcompany-ro RO
+!
+ip access-list standard VTY_IN
+ remark SSH only from the HQ IT subnet
+ permit 10.10.30.0 0.0.0.63
+ deny any
+line con 0
+ logging synchronous
+ login local
+!
+line vty 0 4
+ access-class VTY_IN in
+ login local
+ transport input ssh
+line vty 5 15
+ access-class VTY_IN in
+ login local
+ transport input ssh
+!
+!
+!
+ntp server 10.10.100.12
+!
+end
